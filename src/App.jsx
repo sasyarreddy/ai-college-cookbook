@@ -1,3 +1,4 @@
+//imports
 import { useState } from "react";
 import "./App.css";
 
@@ -21,6 +22,10 @@ import bread from "./assets/bread.png";
 import coffee from "./assets/coffee.png";
 import egg from "./assets/egg.png";
 
+
+
+//fake recipes for testing purposes
+//remove this when the API is implemented
 const mockRecipes = [
   {
     id: 1,
@@ -65,14 +70,48 @@ const mockRecipes = [
   },
 ];
 
+// Reusable star-shaped button component
+// Accepts custom text, styling, click behavior, and an accessibility label
 function StarButton({ className, lineOne, lineTwo, onClick, label }) {
   return (
-    <button type="button" className={className} onClick={onClick} aria-label={label}>
-      <svg viewBox="0 0 200 200" className="star-button-svg" aria-hidden="true">
-        <image href={star} x="0" y="0" width="200" height="200" />
-        <text x="100" textAnchor="middle" className="star-button-text">
-          <tspan x="100" y="88">{lineOne}</tspan>
-          <tspan x="100" y="116">{lineTwo}</tspan>
+    // The button uses the className passed in so each StarButton
+    // can be positioned or styled differently
+    <button
+      type="button"
+      className={className}
+      onClick={onClick}
+      aria-label={label}
+    >
+      {/* The SVG keeps the star image and text together as one scalable graphic */}
+      <svg
+        viewBox="0 0 200 200"
+        className="star-button-svg"
+        aria-hidden="true"
+      >
+        {/* Displays the imported star image inside the SVG */}
+        <image
+          href={star}
+          x="0"
+          y="0"
+          width="200"
+          height="200"
+        />
+
+        {/* Centers the button text horizontally on top of the star */}
+        <text
+          x="100"
+          textAnchor="middle"
+          className="star-button-text"
+        >
+          {/* First line of button text */}
+          <tspan x="100" y="88">
+            {lineOne}
+          </tspan>
+
+          {/* Second line of button text */}
+          <tspan x="100" y="116">
+            {lineTwo}
+          </tspan>
         </text>
       </svg>
     </button>
@@ -80,45 +119,68 @@ function StarButton({ className, lineOne, lineTwo, onClick, label }) {
 }
 
 function App() {
+
+  // Tracks which page of the app is currently being displayed, starts on the home page
   const [page, setPage] = useState("home");
+ 
+  // Stores all ingredients the user has added 
+  // // Starts as an empty array
   const [ingredients, setIngredients] = useState([]);
+  
+  // Stores the current text typed into the ingredient input box
   const [ingredientInput, setIngredientInput] = useState("");
+  
+  // Stores the recipe that has been generated for the user 
+  // // Starts as null because no recipe has been generated yet
   const [generatedRecipe, setGeneratedRecipe] = useState(null);
+  
+  // Keeps track of which generated recipe is currently being viewed
   const [recipeIndex, setRecipeIndex] = useState(0);
+  
+  // Stores the recipes the user has saved 
+  // Starts with the mock recipe data
   const [savedRecipes, setSavedRecipes] = useState(mockRecipes);
+  
+  // Keeps track of which saved recipe is currently being viewed
   const [savedIndex, setSavedIndex] = useState(0);
 
+  //Runs when the user clicks the "Add Ingredient" button or presses Enter or comma in the input box
   function addIngredient() {
-    const ingredient = ingredientInput.trim().toLowerCase();
-    if (!ingredient) return;
-    if (!ingredients.includes(ingredient)) {
-      setIngredients((current) => [...current, ingredient]);
+    const ingredient = ingredientInput.trim().toLowerCase(); // Normalize the input to lowercase and remove whitespace, makes all spaces to ""
+    if (!ingredient) return; //if the input is empty, do nothing
+    if (!ingredients.includes(ingredient)) {  // Check if the ingredient is already in the list
+      setIngredients((current) => [...current, ingredient]); // Add the new ingredient to the list
     }
-    setIngredientInput("");
+    setIngredientInput("");    // Clear the input box after adding the ingredient
   }
 
-  function removeIngredient(ingredientToRemove) {
-    setIngredients((current) =>
-      current.filter((ingredient) => ingredient !== ingredientToRemove)
+  //Runs when the user clicks the "×" button on an ingredient tag
+  function removeIngredient(ingredientToRemove) { // Remove the specified ingredient from the list
+    setIngredients((current) => // Filter out the ingredient to remove from the current list
+      current.filter((ingredient) => ingredient !== ingredientToRemove) // Return a new array without the removed ingredient
     );
   }
 
-  function handleIngredientKeyDown(event) {
-    if (event.key === "Enter" || event.key === ",") {
-      event.preventDefault();
-      addIngredient();
+  //Runs when the user presses a key in the ingredient input box
+  function handleIngredientKeyDown(event) { // Handle key presses in the ingredient input box
+    if (event.key === "Enter" || event.key === ",") { //  If the user presses Enter or comma, add the ingredient
+      event.preventDefault(); // Prevent the default behavior of the key press (like form submission)
+      addIngredient(); // Call the addIngredient function to add the ingredient to the list
     }
-    if (event.key === "Backspace" && !ingredientInput && ingredients.length) {
-      setIngredients((current) => current.slice(0, -1));
+    if (event.key === "Backspace" && !ingredientInput && ingredients.length) { // If the user presses Backspace and the input box is empty, remove the last ingredient from the list
+      setIngredients((current) => current.slice(0, -1)); // Remove the last ingredient from the list by slicing the array to exclude the last element
     }
   }
 
-  function generateRecipe() {
-    setGeneratedRecipe(mockRecipes[recipeIndex]);
-    setRecipeIndex((current) => (current + 1) % mockRecipes.length);
+
+  //WILL EVENTUALLY BE REPLACED WITH API CALLS TO THE BACKEND
+  function generateRecipe() { // Generate a new recipe from the mockRecipes array based on the current recipeIndex
+    setGeneratedRecipe(mockRecipes[recipeIndex]); // Set the generatedRecipe state to the recipe at the current index in the mockRecipes array
+    setRecipeIndex((current) => (current + 1) % mockRecipes.length); // Increment the recipeIndex to point to the next recipe, wrapping around to 0 if it exceeds the length of the mockRecipes array
   }
 
-  function saveRecipe() {
+  //WILL EVENTUALLY BE REPLACED TO CONNECT TO THE BACKEND AND SAVE TO A DATABASE THROUGH A LOGIN
+  function saveRecipe() { // Save the currently generated recipe to the savedRecipes array
     if (!generatedRecipe) return;
     setSavedRecipes((current) => {
       if (current.some((recipe) => recipe.id === generatedRecipe.id)) return current;
@@ -126,14 +188,15 @@ function App() {
     });
   }
 
+  //WILL EVENTUALLY BE REPLACED TO CONNECT TO THE BACKEND AND DELETE FROM A DATABASE THROUGH A LOGIN
   function deleteRecipe() {
-    setSavedRecipes((current) => current.filter((_, index) => index !== savedIndex));
-    setSavedIndex((current) => Math.max(0, current - 1));
+    setSavedRecipes((current) => current.filter((_, index) => index !== savedIndex)); // Remove the recipe at the current savedIndex from the savedRecipes array
+    setSavedIndex((current) => Math.max(0, current - 1)); // Update the savedIndex to point to the previous recipe, ensuring it doesn't go below 0
   }
 
-  const selectedRecipe = savedRecipes[savedIndex] ?? null;
+  const selectedRecipe = savedRecipes[savedIndex] ?? null; // Get the currently selected recipe from the savedRecipes array based on the savedIndex, or null if there are no saved recipes
 
-  if (page === "saved") {
+  if (page === "saved") { // If the current page is "saved", render the saved recipes page
     return (
       <div className="saved-page" style={{ backgroundImage: `url(${recipesBackground})` }}>
         <StarButton
@@ -144,6 +207,8 @@ function App() {
           onClick={() => setPage("home")}
         />
 
+
+        
         <StarButton
           className="saved-star delete-recipe-star"
           lineOne="Delete"
