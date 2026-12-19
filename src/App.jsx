@@ -24,51 +24,7 @@ import egg from "./assets/egg.png";
 
 
 
-//fake recipes for testing purposes
-//remove this when the API is implemented
-const mockRecipes = [
-  {
-    id: 1,
-    name: "Creamy Garlic Pasta",
-    description: "A cozy pasta with a creamy garlic-parmesan sauce.",
-    ingredients: [
-      "8 ounces pasta",
-      "2 cloves garlic",
-      "1 cup heavy cream",
-      "1/2 cup parmesan cheese",
-      "1 tablespoon butter",
-      "Salt and pepper",
-    ],
-    instructions: [
-      "Cook the pasta according to the package instructions.",
-      "Melt the butter in a pan over medium heat.",
-      "Add the garlic and cook until fragrant.",
-      "Pour in the cream and simmer for three minutes.",
-      "Stir in the parmesan until smooth.",
-      "Add the pasta, toss until coated, and season to taste.",
-    ],
-  },
-  {
-    id: 2,
-    name: "Crispy Vegetable Rice Bowl",
-    description: "A quick rice bowl with crispy vegetables and a savory sauce.",
-    ingredients: [
-      "2 cups cooked rice",
-      "1 cup mixed vegetables",
-      "1 tablespoon soy sauce",
-      "1 teaspoon sesame oil",
-      "1 egg",
-      "Green onions",
-    ],
-    instructions: [
-      "Heat the sesame oil in a large pan.",
-      "Cook the vegetables until lightly browned.",
-      "Add the rice and soy sauce.",
-      "Cook until the rice becomes slightly crispy.",
-      "Top with a fried egg and green onions.",
-    ],
-  },
-];
+/
 
 // Reusable star-shaped button component
 // Accepts custom text, styling, click behavior, and an accessibility label
@@ -140,9 +96,9 @@ function App() {
 
   // Error message to show if generating a recipe fails
   const [generateError, setGenerateError] = useState("");  
-  // Stores the recipes the user has saved 
-  // Starts with the mock recipe data
-  const [savedRecipes, setSavedRecipes] = useState(mockRecipes);
+  // Stores the recipes the user has saved
+  // Starts empty; will load from Supabase once login is added
+  const [savedRecipes, setSavedRecipes] = useState([]);
   
   // Keeps track of which saved recipe is currently being viewed
   const [savedIndex, setSavedIndex] = useState(0);
