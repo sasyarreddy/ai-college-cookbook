@@ -1,5 +1,5 @@
 //imports
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import "./App.css";
 
 import background from "./assets/background_gingham.jpg";
@@ -72,6 +72,46 @@ function StarButton({ className, lineOne, lineTwo, onClick, label }) {
       </svg>
     </button>
   );
+}
+
+// Shrinks text until it fits inside its box.
+// Starts at maxSize and steps down 1px at a time until nothing overflows.
+function useFitText(watchKey, { maxSize = 56, minSize = 18 } = {}) {
+  const boxRef = useRef(null);  // the card that holds the text
+  const textRef = useRef(null); // the text element that gets resized
+
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const text = textRef.current;
+    if (!box || !text) return;
+
+    function fit() {
+      const style = getComputedStyle(box);
+      const availableHeight =
+        box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+
+      let size = maxSize;
+      text.style.fontSize = `${size}px`;
+
+      // Shrink while the text is too tall for the box, or a word is too wide
+      while (
+        size > minSize &&
+        (text.scrollHeight > availableHeight || text.scrollWidth > text.clientWidth)
+      ) {
+        size -= 1;
+        text.style.fontSize = `${size}px`;
+      }
+    }
+
+    fit();
+
+    // Re-fit when the card changes size (window resize, phone rotation)
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [watchKey, maxSize, minSize]);
+
+  return { boxRef, textRef };
 }
 
 function App() {
@@ -183,6 +223,11 @@ function App() {
 
   const selectedRecipe = savedRecipes[savedIndex] ?? null; // Get the currently selected recipe from the savedRecipes array based on the savedIndex, or null if there are no saved recipes
 
+
+  // Resizes the saved recipe's title so it always fits its card
+  const titleFit = useFitText(`${page}-${selectedRecipe?.name ?? ""}`);
+
+
   if (page === "saved") { // If the current page is "saved", render the saved recipes page
     return (
       <div className="saved-page" style={{ backgroundImage: `url(${recipesBackground})` }}>
@@ -237,9 +282,8 @@ function App() {
 
         {selectedRecipe ? (
           <main className="saved-recipe-layout">
-            <section className="saved-card saved-name-card">
-              <h2>{selectedRecipe.name}</h2>
-             
+             <section className="saved-card saved-name-card" ref={titleFit.boxRef}>
+              <h2 ref={titleFit.textRef}>{selectedRecipe.name}</h2>
             </section>
 
             <section className="saved-card saved-ingredients-card">

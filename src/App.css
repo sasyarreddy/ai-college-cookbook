@@ -276,6 +276,9 @@ button { -webkit-tap-highlight-color: transparent; }
   border-radius: 1.5rem; background: var(--pink-glass);
 }
 
+
+
+
 .saved-page,
 .saved-page button,
 .saved-page h1,
@@ -295,7 +298,23 @@ button { -webkit-tap-highlight-color: transparent; }
   border: 1px solid rgba(123,17,23,.35); border-radius: .75rem;
   background: rgba(255,230,230,.8);
 }
+/* Center the recipe title and let the JS size it to fit */
+.saved-name-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.saved-name-card h2 {
+  width: 100%;
+  margin: 0;
+  line-height: 1.1;
+}
 
+/* "No saved recipes yet" heading */
+.empty-saved-recipes h2 {
+  color: var(--navy);
+}
 
 @media (max-width: 1100px) {
   .content-wrapper { grid-column: 3 / 11; }
