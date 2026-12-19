@@ -135,8 +135,11 @@ function App() {
   const [generatedRecipe, setGeneratedRecipe] = useState(null);
   
   // Keeps track of which generated recipe is currently being viewed
-  const [recipeIndex, setRecipeIndex] = useState(0);
-  
+  // True while waiting for the backend to send a recipe back
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Error message to show if generating a recipe fails
+  const [generateError, setGenerateError] = useState("");  
   // Stores the recipes the user has saved 
   // Starts with the mock recipe data
   const [savedRecipes, setSavedRecipes] = useState(mockRecipes);
@@ -174,9 +177,37 @@ function App() {
 
 
   //WILL EVENTUALLY BE REPLACED WITH API CALLS TO THE BACKEND
-  function generateRecipe() { // Generate a new recipe from the mockRecipes array based on the current recipeIndex
-    setGeneratedRecipe(mockRecipes[recipeIndex]); // Set the generatedRecipe state to the recipe at the current index in the mockRecipes array
-    setRecipeIndex((current) => (current + 1) % mockRecipes.length); // Increment the recipeIndex to point to the next recipe, wrapping around to 0 if it exceeds the length of the mockRecipes array
+  // Sends the ingredients to the backend, which asks Claude for a recipe
+  async function generateRecipe() {
+    if (!ingredients.length || isGenerating) return; // need ingredients, and don't double-send
+
+    setIsGenerating(true);
+    setGenerateError("");
+
+    try {
+      const response = await fetch("/api/recipes/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingredients }), // only send the ingredients, never a prompt
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        throw new Error(data?.error || "Something went wrong. Please try again.");
+      }
+
+      // Give the recipe a unique id so Save Recipe can tell recipes apart
+      setGeneratedRecipe({ ...data, id: crypto.randomUUID() });
+    } catch (error) {
+      setGenerateError(
+        error instanceof TypeError
+          ? "Couldn't reach the recipe server. Is it running?"
+          : error.message
+      );
+    } finally {
+      setIsGenerating(false);
+    }
   }
 
   //WILL EVENTUALLY BE REPLACED TO CONNECT TO THE BACKEND AND SAVE TO A DATABASE THROUGH A LOGIN
@@ -323,7 +354,7 @@ function App() {
                   {ingredients.map((ingredient) => (
                     <span className="ingredient-tag" key={ingredient}>
                       <span>{ingredient}</span>
-                      <button
+                                    <button
                         type="button"
                         className="remove-ingredient"
                         aria-label={`Remove ${ingredient}`}
@@ -362,7 +393,10 @@ function App() {
             </button>
 
             <div className="recipe-text-box">
-              {!generatedRecipe ? (
+              {generateError && <p className="recipe-error">{generateError}</p>}
+              {isGenerating ? (
+                <p className="recipes-placeholder">Thinking about what you can make...</p>
+              ) : !generatedRecipe ? (
                 <p className="recipes-placeholder">Your generated recipe will appear here.</p>
               ) : (
                 <article className="generated-recipe">
