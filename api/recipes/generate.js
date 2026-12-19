@@ -11,6 +11,10 @@
 const MODEL = process.env.GEMINI_MODEL || "gemini-flash-latest";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
+// How much Gemini "thinks" before answering. Lower = faster.
+// "low" keeps it quick; if a model doesn't support it, the code retries without it.
+const THINKING_LEVEL = "low";
+
 // Limits so nobody can send a huge request
 const MAX_INGREDIENTS = 30;
 const MAX_INGREDIENT_LENGTH = 50;
@@ -24,6 +28,7 @@ Rules:
 - Keep it cheap, simple, and under about 30 minutes when possible, using basic equipment (stovetop, microwave, oven, one pan or pot).
 - Give every ingredient a measurement, e.g. "1 cup cooked rice", "2 eggs", "1 tbsp soy sauce".
 - Write short instructions, one action per step, including heat levels and times.
+- Use at most 8 ingredients and 8 steps.
 - The description is one friendly sentence about the dish.
 - If something listed isn't a food, ignore it.
 
@@ -75,6 +80,49 @@ function isValidRecipe(recipe) {
   );
 }
 
+// Sends one request to Gemini. Set useThinkingLevel to false to leave the
+// thinking setting out (used as a fallback for models that reject it).
+async function callGemini(apiKey, ingredients, useThinkingLevel) {
+  const generationConfig = {
+    responseMimeType: "application/json", // reply with JSON only
+    responseSchema: RECIPE_SCHEMA,         // in exactly this shape
+    maxOutputTokens: 4096,
+  };
+  if (useThinkingLevel) {
+    generationConfig.thinkingConfig = { thinkingLevel: THINKING_LEVEL }; // keep reasoning short for speed
+  }
+
+  const response = await fetch(GEMINI_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey, // key goes in a header, never in the URL
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              text: `Make one recipe from these ingredients:\n<ingredients>\n${ingredients.join("\n")}\n</ingredients>`,
+            },
+          ],
+        },
+      ],
+      generationConfig,
+    }),
+  });
+
+  const data = await response.json().catch(() => null);
+  return { response, data };
+}
+
+// True when Gemini rejected the request because of the thinking setting
+function isThinkingLevelError(response, data) {
+  return response.status === 400 && /thinking/i.test(data?.error?.message ?? "");
+}
+
 export default async function handler(req, res) {
   // Only allow POST requests
   if (req.method !== "POST") {
@@ -98,33 +146,14 @@ export default async function handler(req, res) {
   }
 
   try {
-    const response = await fetch(GEMINI_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey, // key goes in a header, never in the URL
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: [
-          {
-            role: "user",
-            parts: [
-              {
-                text: `Make one recipe from these ingredients:\n<ingredients>\n${ingredients.join("\n")}\n</ingredients>`,
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json", // reply with JSON only
-          responseSchema: RECIPE_SCHEMA,         // in exactly this shape
-          maxOutputTokens: 4096,
-        },
-      }),
-    });
+    // First try with the faster thinking setting
+    let { response, data } = await callGemini(apiKey, ingredients, true);
 
-    const data = await response.json().catch(() => null);
+    // If this model doesn't support that setting, try once more without it
+    if (isThinkingLevelError(response, data)) {
+      console.warn(`Model ${MODEL} rejected thinkingLevel "${THINKING_LEVEL}"; retrying without it.`);
+      ({ response, data } = await callGemini(apiKey, ingredients, false));
+    }
 
     if (!response.ok) {
       console.error("Gemini API error:", response.status, JSON.stringify(data));
