@@ -24,7 +24,7 @@ import egg from "./assets/egg.png";
 
 
 
-/
+
 
 // Reusable star-shaped button component
 // Accepts custom text, styling, click behavior, and an accessibility label
@@ -344,8 +344,13 @@ function App() {
 
           <section className="panel recipes-panel">
             <h2>Personalized Recipes</h2>
-            <button type="button" className="generate-recipe-btn" onClick={generateRecipe}>
-              Generate Recipe
+                      <button
+              type="button"
+              className="generate-recipe-btn"
+              onClick={generateRecipe}
+              disabled={!ingredients.length || isGenerating}
+            >
+              {isGenerating ? "Cooking up a recipe..." : "Generate Recipe"}
             </button>
 
             <div className="recipe-text-box">
